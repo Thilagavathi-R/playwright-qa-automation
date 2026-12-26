@@ -1,0 +1,2644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Automation Report - Full Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+  <style>
+    /* small download button next to charts */
+.chart-download-btn {
+  background: transparent;
+  border: none;
+  font-size: 14px;
+  padding: 4px 6px;
+  cursor: pointer;
+  color: #334155;
+}
+.chart-download-btn:hover { 
+  color: #111827; 
+  transform: translateY(-1px); 
+}
+
+    :root {
+      --bg-main: linear-gradient(180deg, #eef4ff 0%, #f8fafc 58%, #eef2f7 100%);
+      --bg-dark: #10233f;
+      --bg-card: #ffffff;
+      --border-soft: #d9e4f2;
+      --text-main: #14213d;
+      --text-soft: #5f6f86;
+      --pass: #1f9d55;
+      --fail: #d14343;
+      --skip: #2f80ed;
+      --accent: #ff8a00;
+      --accent-soft: #fff3df;
+      --panel-soft: #f7fbff;
+      --shadow-soft: 0 14px 34px rgba(16, 35, 63, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Source Sans Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+    }
+    .app {
+      display: flex;
+      height: 100%;
+      width: 100%;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 56px;
+      background: linear-gradient(180deg, #10233f 0%, #0b1728 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 12px;
+      color: #9ca3af;
+    }
+    .sidebar-logo {
+      width: 42px;
+      height: 42px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sidebar-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .sidebar-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 6px 0;
+      cursor: pointer;
+      font-size: 18px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .sidebar-icon.active,
+    .sidebar-icon:hover {
+      background: #1f2937;
+      color: #fff;
+    }
+
+    /* Main */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .topbar {
+      height: 54px;
+      background: linear-gradient(90deg, #10233f 0%, #18375f 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      font-size: 14px;
+    }
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .top-title {
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .top-nav a {
+      margin-right: 16px;
+      color: #cbd5f5;
+      text-decoration: none;
+      font-size: 13px;
+    }
+    .top-nav a.active {
+      color: #f97316;
+      font-weight: 600;
+    }
+    .top-right {
+      background: #1976d2;
+      padding: 6px 12px;
+      border-radius: 16px;
+      font-size: 12px;
+    }
+
+    .content {
+      flex: 1;
+      padding: 14px 18px;
+      overflow-y: auto;
+    }
+
+    /* Views */
+    .view {
+      min-height: 100%;
+      display: none;
+    }
+    .view.active {
+      display: block;
+    }
+
+    /* Shared card styles */
+    .card {
+      background: var(--bg-card);
+      border-radius: 8px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid var(--border-soft);
+      padding: 12px 14px;
+    }
+    .card h3 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .card-sub {
+      font-size: 12px;
+      color: var(--text-soft);
+      margin-bottom: 4px;
+    }
+
+    /* Dashboard view layout */
+    .summary-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      min-height: 280px;
+      margin-bottom: 14px;
+    }
+    .summary-row .card {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .timing-card {
+      background: linear-gradient(180deg, #10233f 0%, #17345a 100%);
+      color: #f8fbff;
+      border-color: rgba(255,255,255,0.08);
+    }
+    .timing-card .card-sub,
+    .timing-card .card-footer-text {
+      color: #d8e4f4;
+    }
+    .timing-metrics {
+      display: grid;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .timing-metric {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .timing-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #c8d7eb;
+      margin-bottom: 4px;
+    }
+    .timing-value {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .donut-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+    }
+  .donut {
+  width: 160px !important;
+  height: 160px !important;
+}
+
+    .legend {
+      font-size: 12px;
+      line-height: 1.5;
+      text-align: center;
+    }
+    .legend-item { margin-bottom: 5px; }
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .card-footer-text {
+      font-size: 12px;
+      color: var(--text-soft);
+      margin-top: 4px;
+    }
+
+    .lower {
+      display: grid;
+      grid-template-columns: 0.35fr 0.65fr;
+      gap: 14px;
+      min-height: 0;
+      height: calc(100% - 300px);
+    }
+
+    .features-panel,
+    .details-panel {
+      background: var(--bg-card);
+      border-radius: 8px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-size: 13px;
+    }
+    .features-header,
+    .details-header {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-soft);
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .feature-filter-badge {
+      font-size: 11px;
+      background: #e5f2ff;
+      color: #1d4ed8;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+    .feature-filter-badge:hover {
+      background: #dbeafe;
+    }
+    .feature-list {
+      overflow-y: auto;
+    }
+    .feature-item {
+      padding: 8px 10px;
+      border-bottom: 1px solid #f1f1f1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+    .feature-item:hover { background: #f7fbff; }
+    .feature-item.active { background: #eaf4ff; }
+    .feature-left {
+      display: flex;
+      flex-direction: column;
+    }
+    .feature-name { font-weight: 600; font-size: 13px; }
+    .feature-time { font-size: 11px; color: var(--text-soft); }
+    .feature-status { font-size: 12px; font-weight: 600; }
+    .status-pass { color: var(--pass); }
+    .status-fail { color: var(--fail); }
+
+    .scenario-item {
+      padding: 6px 10px;
+      border-bottom: 1px solid #f3f4f6;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      border-radius: 4px;
+      margin-bottom: 2px;
+    }
+    .scenario-item:hover { background: #f7fbff; }
+    .scenario-item.active { background: #eaf4ff; border-left: 3px solid var(--accent); }
+    .scenario-left { display: flex; flex-direction: column; }
+    .scenario-name { font-size: 13px; }
+    .scenario-time { font-size: 11px; color: var(--text-soft); }
+    .back-link { font-size: 12px; color: #1d4ed8; cursor: pointer; text-decoration: none; }
+    .back-link:hover { text-decoration: underline; }
+
+    .details-title { font-size: 14px; font-weight: 600; }
+    .details-desc {
+      padding: 6px 10px;
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+    .details-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 12px 10px;
+    }
+    .tag-row {
+      margin-top: 4px;
+      font-size: 11px;
+    }
+    .tag {
+      display: inline-block;
+      background: #e5f2ff;
+      color: #1d4ed8;
+      padding: 2px 6px;
+      border-radius: 999px;
+      margin-right: 4px;
+      margin-top: 2px;
+    }
+
+    .step-list { list-style: none; margin: 0; padding: 0; }
+    .step-item {
+      padding: 6px 0;
+      border-bottom: 1px dashed #e5e7eb;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .step-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+    .step-icon.pass { background: var(--pass); }
+    .step-icon.fail { background: var(--fail); }
+    .step-icon.skip { background: var(--skip); }
+    .step-text { flex: 1; font-size: 12px; }
+    .step-meta { font-size: 11px; color: var(--text-soft); white-space: nowrap; margin-left: 4px; }
+
+    /* Category view (tags) */
+    .category-layout {
+      display: grid;
+      grid-template-columns: 0.35fr 0.65fr;
+      gap: 12px;
+      height: 100%;
+    }
+    .tag-list,
+    .tag-detail {
+      background: var(--bg-card);
+      border-radius: 8px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      font-size: 13px;
+    }
+    .tag-header {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-soft);
+      font-weight: 600;
+    }
+    .tag-items {
+      overflow-y: auto;
+    }
+    .tag-row-item {
+      padding: 7px 10px;
+      border-bottom: 1px solid #f3f4f6;
+      display: flex;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .tag-row-item:hover { background: #f7fbff; }
+    .tag-row-item.active { background: #eaf4ff; }
+    .tag-count { font-size: 12px; color: var(--text-soft); }
+
+    /* Bugs view (failed cases) */
+    .bug-layout {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bug-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .bug-table th,
+    .bug-table td {
+      border: 1px solid #e5e7eb;
+      padding: 6px 8px;
+      text-align: left;
+    }
+    .bug-table th {
+      background: #f9fafb;
+      font-weight: 600;
+    }
+    .bug-error {
+      color: var(--fail);
+      font-size: 12px;
+    }
+
+    /* Track view */
+    .track-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      height: 100%;
+    }
+    .track-metrics {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+.metric-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 2px 0;
+}
+
+.metric-label { color: var(--text-soft); }
+    .metric-value { font-weight: 600; }
+
+    .api-layout {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .api-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .api-summary-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      box-shadow: var(--shadow-soft);
+      padding: 14px;
+    }
+    .api-summary-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-soft);
+      margin-bottom: 6px;
+    }
+    .api-summary-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .api-toolbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .api-table-card {
+      flex: 1;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .api-search,
+    .api-filter {
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      color: var(--text-main);
+      background: #fff;
+    }
+    .api-table-wrap {
+      flex: 1;
+      overflow: auto;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      background: #fff;
+      min-height: 0;
+    }
+    .api-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .api-table th,
+    .api-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #edf2f7;
+      text-align: left;
+      vertical-align: top;
+    }
+    .api-table th {
+      position: sticky;
+      top: 0;
+      background: #f8fbff;
+      z-index: 1;
+      color: #355070;
+      cursor: pointer;
+    }
+    .api-detail-btn {
+      border: 1px solid var(--border-soft);
+      background: #fff;
+      border-radius: 999px;
+      width: 28px;
+      height: 28px;
+      font-weight: 800;
+      cursor: pointer;
+      color: #355070;
+    }
+    .api-detail-btn:hover {
+      background: #f1f7ff;
+    }
+    .api-details-row td {
+      background: #fbfdff;
+      border-bottom: 1px solid #edf2f7;
+      padding: 12px;
+      color: #334155;
+    }
+    .api-details-grid {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 6px 12px;
+      font-size: 12px;
+    }
+    .api-details-key {
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 11px;
+    }
+    .api-details-val {
+      word-break: break-word;
+    }
+    .api-row-slow {
+      background: #fff8e8;
+    }
+    .api-row-failed {
+      background: #fff1f1;
+    }
+    .api-endpoint {
+      max-width: 460px;
+      word-break: break-word;
+      color: #16324f;
+    }
+
+    @media (max-width: 1024px) {
+      .summary-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .lower,
+      .category-layout,
+      .track-layout {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .api-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 768px) {
+      body {
+        overflow: auto;
+        height: auto;
+      }
+      .app {
+        min-height: 100vh;
+      }
+      .content {
+        overflow: visible;
+        padding: 12px;
+      }
+      .summary-row,
+      .api-summary-grid {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        width: 48px;
+      }
+      .top-left {
+        gap: 10px;
+      }
+      .top-title {
+        font-size: 16px;
+      }
+      .top-nav a {
+        margin-right: 10px;
+      }
+      .api-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .api-endpoint {
+        max-width: 240px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar with 4 icons -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <img src="https://eip4.lntecc.com/eiproot/assets/img/EIP-Logo.png" alt="EIP Logo">
+    </div>
+    <div class="sidebar-icon active" data-view="dashboard" title="Dashboard (graphs)">
+      📊
+    </div>
+    <div class="sidebar-icon" data-view="category" title="Category (tags)">
+      🏷
+    </div>
+    <div class="sidebar-icon" data-view="bugs" title="Bugs (failed cases)">
+      🐞
+    </div>
+    <div class="sidebar-icon" data-view="api" title="API Stats">
+      &#128423;
+    </div>
+    <div class="sidebar-icon" data-view="track" title="Track (execution stats)">
+      ⏱
+    </div>
+  </aside>
+
+  <div class="main">
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="top-left">
+        <div class="top-title">Automation Report</div>
+        <nav class="top-nav">
+         <a href="javascript:void(0)" id="statusNav" class="active">Status</a>
+  <a href="javascript:void(0)" id="searchNav">Search</a>
+        </nav>
+      </div>
+      <div class="top-right" id="reportTime">/*__REPORT_TIMESTAMP__*/</div>
+    </header>
+
+    <div class="content">
+      <!-- DASHBOARD VIEW -->
+      <div class="view active" id="view-dashboard">
+        <section class="summary-row">
+          <div class="card">
+            <h3>Features</h3>
+            <div class="card-sub">High-level feature execution summary</div>
+            <div class="donut-wrapper">
+              <canvas id="featuresChart" class="donut"></canvas>
+              <div class="legend" id="featuresLegend"></div>
+            </div>
+          </div>
+          
+          <div class="card">
+            <h3>Scenarios</h3>
+            <div class="card-sub">Scenario level status from the run</div>
+            <div class="donut-wrapper">
+              <canvas id="scenariosChart" class="donut"></canvas>
+              <div class="legend" id="scenariosLegend"></div>
+            </div>
+          </div>
+          
+          <div class="card">
+            <h3>Steps</h3>
+            <div class="card-sub">Step/test-case execution distribution</div>
+            <div class="donut-wrapper">
+              <canvas id="stepsChart" class="donut"></canvas>
+              <div class="legend" id="stepsLegend"></div>
+            </div>
+          </div>
+          <div class="card timing-card">
+            <h3>Execution Window</h3>
+            <div class="card-sub">Run timing visible from the dashboard itself</div>
+            <div class="timing-metrics">
+              <div class="timing-metric">
+                <div class="timing-label">Execution Start</div>
+                <div class="timing-value" id="dashRunStart">--</div>
+              </div>
+              <div class="timing-metric">
+                <div class="timing-label">Execution End</div>
+                <div class="timing-value" id="dashRunEnd">--</div>
+              </div>
+              <div class="timing-metric">
+                <div class="timing-label">Total Duration</div>
+                <div class="timing-value" id="dashDuration">--</div>
+              </div>
+            </div>
+            <div class="card-footer-text">Uses the same run summary shown in the execution tracking view.</div>
+          </div>
+
+          
+        </section>
+
+        <section class="lower">
+          <div class="features-panel">
+            <div class="features-header">
+              Features
+              <span id="featureFilterBadge" class="feature-filter-badge" style="display:none;cursor:pointer;" onclick="clearFeatureFilter()">Filtered ✕</span>
+            </div>
+            <div class="feature-list" id="featureList"></div>
+          </div>
+
+          <div class="details-panel">
+            <div class="details-header">
+              <div>
+                <div class="details-title" id="detailFeatureName">Login</div>
+                <div style="font-size:11px;color:var(--text-soft);" id="detailTime">
+                  /*__DETAIL_TIMESTAMP__*/
+                </div>
+              </div>
+              <div id="detailStatus" class="feature-status status-pass">Pass</div>
+            </div>
+
+            <div class="details-desc" id="detailDescription">
+              As a user I should be able to login EIP Portal.
+            </div>
+
+            <div class="details-body">
+              <div id="scenarioListContainer">
+                <div style="margin-bottom:6px;"><strong>Scenarios:</strong></div>
+                <div id="scenarioList"></div>
+              </div>
+              <div id="scenarioDetailContainer" style="display:none;margin-top:8px;border-top:1px solid var(--border-soft);padding-top:8px;">
+                <div style="margin-bottom:6px;">
+                  <a class="back-link" onclick="backToScenarioList()">&#8592; Back to scenarios</a>
+                </div>
+                <div>
+                  <strong>Scenario:</strong> <span id="detailScenarioName"></span>
+                  <span style="float:right;font-size:11px;color:var(--text-soft);" id="detailDuration"></span>
+                </div>
+                <div class="tag-row" id="detailTags"></div>
+                <h4 style="margin:8px 0 6px;font-size:13px;">Step Timeline</h4>
+                <ul class="step-list" id="stepList"></ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- CATEGORY VIEW (Tags) -->
+      <div class="view" id="view-category">
+        <div class="category-layout">
+          <div class="tag-list">
+            <div class="tag-header">Tags / Categories</div>
+            <div class="tag-items" id="tagList"></div>
+          </div>
+          <div class="tag-detail">
+            <div class="tag-header" id="tagDetailHeader">Scenarios with selected tag</div>
+            <div class="details-body" id="tagDetailBody"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BUGS VIEW (Failed test cases) -->
+      <div class="view" id="view-bugs">
+        <div class="bug-layout">
+          <div class="card">
+            <h3>Failed Test Cases</h3>
+            <div class="card-sub">All failed features/scenarios with short description.</div>
+          </div>
+          <div class="card" style="flex:1;overflow:auto;">
+            <table class="bug-table" id="bugTable">
+              <thead>
+              <tr>
+                <th>Feature</th>
+                <th>Scenario</th>
+                <th>Failure summary</th>
+                <th>Evidence / Defect</th>
+              </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="view" id="view-api">
+        <div class="api-layout">
+          <div class="api-summary-grid">
+            <div class="api-summary-card">
+              <div class="api-summary-label">Total API Calls</div>
+              <div class="api-summary-value" id="apiTotalCalls">0</div>
+            </div>
+            <div class="api-summary-card">
+              <div class="api-summary-label">Average Response</div>
+              <div class="api-summary-value" id="apiAvgTime">0 ms</div>
+            </div>
+            <div class="api-summary-card">
+              <div class="api-summary-label">Slowest API</div>
+              <div class="api-summary-value" id="apiSlowestTime">0 ms</div>
+            </div>
+            <div class="api-summary-card">
+              <div class="api-summary-label">Failed APIs</div>
+              <div class="api-summary-value" id="apiFailedCount">0</div>
+            </div>
+          </div>
+
+          <div class="card api-table-card">
+            <div class="api-toolbar">
+              <input id="apiSearchInput" class="api-search" type="search" placeholder="Search by endpoint" />
+              <select id="apiScenarioFilter" class="api-filter">
+                <option value="">All scenarios</option>
+              </select>
+            </div>
+            <div class="api-table-wrap">
+              <table class="api-table" id="apiStatsTable">
+                <thead>
+                  <tr>
+                    <th data-sort-key="_details" style="width:44px;">Details</th>
+                    <th data-sort-key="_defect" style="width:140px;">Defect</th>
+                    <th data-sort-key="timestamp">Timestamp</th>
+                    <th data-sort-key="method">Method</th>
+                    <th data-sort-key="statusCode">Status</th>
+                    <th data-sort-key="responseTimeMs">Time (ms)</th>
+                    <th data-sort-key="responseSizeBytes">Size</th>
+                    <th data-sort-key="scenarioName">Scenario</th>
+                    <th data-sort-key="url">Endpoint</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRACK VIEW (Execution stats & timeline) -->
+      <div class="view" id="view-track">
+  <div class="track-layout">
+
+    <!-- LEFT : EXECUTION SUMMARY -->
+    <div class="card track-metrics">
+      <h3>Execution Summary</h3>
+      <button id="trackDarkToggle" class="track-dark-toggle">
+  🌙 Dark Mode
+</button>
+
+      <div class="card-sub">Run timing and pass percentage (scenario-based).</div>
+
+      <div class="metric-row">
+        <span class="metric-label">Run start</span>
+        <span class="metric-value" id="trackStart">—</span>
+      </div>
+
+      <div class="metric-row">
+        <span class="metric-label">Run end</span>
+        <span class="metric-value" id="trackEnd">—</span>
+      </div>
+
+      <div class="metric-row">
+        <span class="metric-label">Total duration</span>
+        <span class="metric-value" id="trackDuration">—</span>
+      </div>
+
+      <div class="metric-row">
+        <span class="metric-label">Scenarios passed</span>
+        <span class="metric-value" id="trackScenarioCount">—</span>
+      </div>
+
+      <div class="metric-row">
+        <span class="metric-label">Pass percentage</span>
+        <span class="metric-value" id="trackPassPercent">—</span>
+      </div>
+
+      <div class="metric-row">
+        <span class="metric-label">Steps summary</span>
+        <span class="metric-value" id="trackStepSummary">—</span>
+      </div>
+    </div>
+
+    <!-- RIGHT : EXECUTION TIMELINE -->
+    <div class="card">
+      <h3>Execution Timeline (per feature)</h3>
+      <div class="card-sub">Elapsed execution time per feature (seconds).</div>
+
+      <div style="height:320px;">
+        <canvas id="trackChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+      <!-- SEARCH VIEW -->
+      <div class="view" id="view-search">
+        <div class="card" style="height:100%;display:flex;flex-direction:column;">
+          <h3>Search</h3>
+          <div class="card-sub">Search across features, scenarios, tags, and steps</div>
+          <input id="searchInput" type="search" placeholder="Type to search..."
+                 style="margin:10px 0;padding:10px 14px;border:2px solid var(--border-soft);border-radius:8px;font-size:14px;width:100%;box-sizing:border-box;" />
+          <div id="searchResults" style="flex:1;overflow-y:auto;margin-top:4px;"></div>
+        </div>
+      </div>
+
+<script>
+  /*  
+  =========================================================
+   DYNAMIC DATA PLACEHOLDERS (POPULATED BY generateDashboard.js)
+  =========================================================
+  These three lines are replaced automatically with real JSON
+  data parsed from cucumber.json on every execution.
+  DO NOT modify or remove these placeholders.
+  */
+  const dashboardSummary = /*__SUMMARY_DATA__*/;
+  const featureData      = /*__FEATURE_DATA__*/;
+  const tagMap           = /*__TAG_DATA__*/;
+  const apiStatsData     = /*__API_STATS_DATA__*/;
+  const reportMeta       = /*__REPORT_META__*/;
+  const defectMappings   = /*__DEFECT_MAPPINGS__*/;
+  const defectApiConfig  = /*__DEFECT_API_CONFIG__*/;
+  const reportTimestamp  = /*__REPORT_TIMESTAMP__*/;
+  const detailTimestamp  = /*__DETAIL_TIMESTAMP__*/;
+  
+  
+  /*  
+  =========================================================
+   1. DASHBOARD DONUT CHARTS (dynamic)
+  =========================================================
+  */
+  // ---------------------------
+// DONUT CHART + LEGENDS
+// ---------------------------
+let activeFilter = null;
+
+function renderLegends() {
+  document.getElementById("featuresLegend").innerHTML = `
+    <div class="legend-item"><span class="legend-dot" style="background:#4caf50"></span>
+    <strong>${dashboardSummary.features.pass}</strong> features passed</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#f44336"></span>
+    <strong>${dashboardSummary.features.fail}</strong> features failed</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#2196f3"></span>
+    <strong>${dashboardSummary.features.skip}</strong> skipped</div>
+  `;
+
+  document.getElementById("scenariosLegend").innerHTML = `
+    <div class="legend-item"><span class="legend-dot" style="background:#4caf50"></span>
+    <strong>${dashboardSummary.scenarios.pass}</strong> scenarios passed</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#f44336"></span>
+    <strong>${dashboardSummary.scenarios.fail}</strong> scenarios failed</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#2196f3"></span>
+    <strong>${dashboardSummary.scenarios.skip}</strong> skipped</div>
+  `;
+
+  document.getElementById("stepsLegend").innerHTML = `
+    <div class="legend-item"><span class="legend-dot" style="background:#4caf50"></span>
+    <strong>${dashboardSummary.steps.pass}</strong> steps passed</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#f44336"></span>
+    <strong>${dashboardSummary.steps.fail}</strong> steps failed</div>
+    <div class="legend-item"><span class="legend-dot" style="background:#2196f3"></span>
+    <strong>${dashboardSummary.steps.skip}</strong> skipped</div>
+  `;
+}
+
+renderLegends();
+
+function toggleFeatureFilter(status) {
+  if (!status || !featureData) return;
+  const indices = [];
+  featureData.forEach((f, i) => {
+    if (f.status === status) indices.push(i);
+  });
+  renderFeatureList(indices.length ? indices : null);
+  if (indices.length && groupedFeatures.length) {
+    selectFeature(0);
+  }
+}
+
+function formatSummaryDate(summary, isoKey, fallbackKey) {
+  if (summary && summary[isoKey]) {
+    const parsed = new Date(summary[isoKey]);
+    if (!isNaN(parsed.getTime())) {
+      return parsed.toLocaleString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+      });
+    }
+  }
+
+  return (summary && summary[fallbackKey]) || "—";
+}
+
+function formatSummaryDuration(summary) {
+  if (summary && Number.isFinite(summary.totalDurationSeconds)) {
+    const totalSeconds = Math.max(0, Number(summary.totalDurationSeconds) || 0);
+    const hrs = String(Math.floor(totalSeconds / 3600)).padStart(2, "0");
+    const mins = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
+    const secs = String(totalSeconds % 60).padStart(2, "0");
+    return `${hrs}:${mins}:${secs}`;
+  }
+
+  return (summary && summary.totalDuration) || "00:00:00";
+}
+
+function populateDashboardTiming() {
+  const summary = dashboardSummary || {};
+  const startEl = document.getElementById("dashRunStart");
+  const endEl = document.getElementById("dashRunEnd");
+  const durationEl = document.getElementById("dashDuration");
+
+  if (startEl) {
+    startEl.textContent = formatSummaryDate(summary, "runStartIso", "runStart");
+  }
+
+  if (endEl) {
+    endEl.textContent = formatSummaryDate(summary, "runEndIso", "runEnd");
+  }
+
+  if (durationEl) {
+    durationEl.textContent = formatSummaryDuration(summary);
+  }
+}
+
+function makeDonut(id, dataObj, chartName) {
+  const ctx = document.getElementById(id).getContext("2d");
+
+  const chart = new Chart(ctx, {
+    type: "doughnut",
+    data: {
+      labels: ["Pass", "Fail", "Skip"],
+      datasets: [{
+        data: [dataObj.pass, dataObj.fail, dataObj.skip],
+        backgroundColor: ["#4caf50", "#f44336", "#2196f3"],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      cutout: "65%",
+      plugins: { legend: { display: false } },
+      onClick: (_, elements) => {
+        if (elements.length) {
+          const idx = elements[0].index;
+          toggleFeatureFilter(["Pass", "Fail", "Skip"][idx]);
+        }
+      }
+    }
+  });
+
+  return chart;
+}
+
+makeDonut("featuresChart", dashboardSummary.features, "Features Summary");
+makeDonut("scenariosChart", dashboardSummary.scenarios, "Scenarios Summary");
+makeDonut("stepsChart", dashboardSummary.steps, "Steps Summary");
+/*
+  =========================================================
+   2. FEATURE LIST (LEFT PANE) + DETAILS (RIGHT PANE)
+   Grouped by feature name — shows only unique features in left panel,
+   scenarios under feature in right panel, and steps per scenario.
+  =========================================================
+  */
+  const featureListEl       = document.getElementById("featureList");
+  const detailFeatureName   = document.getElementById("detailFeatureName");
+  const detailTime          = document.getElementById("detailTime");
+  const detailStatus        = document.getElementById("detailStatus");
+  const detailDescription   = document.getElementById("detailDescription");
+  const detailScenarioName  = document.getElementById("detailScenarioName");
+  const detailDuration      = document.getElementById("detailDuration");
+  const detailTags          = document.getElementById("detailTags");
+  const stepList            = document.getElementById("stepList");
+  const featureFilterBadge  = document.getElementById("featureFilterBadge");
+  const scenarioListEl      = document.getElementById("scenarioList");
+  const scenarioListContainer = document.getElementById("scenarioListContainer");
+  const scenarioDetailContainer = document.getElementById("scenarioDetailContainer");
+  let activeFilterIndices = null;
+  let groupedFeatures = [];
+  let currentFeatureScenarios = [];
+
+  // Build grouped features: unique feature names with their scenarios
+  function buildGroupedFeatures(filterIndices) {
+    const data = filterIndices ? filterIndices.map(i => featureData[i]) : featureData;
+    const map = {};
+    data.forEach(f => {
+      if (!map[f.name]) {
+        map[f.name] = { name: f.name, scenarios: [], overallStatus: "Pass", time: f.time || "" };
+      }
+      map[f.name].scenarios.push(f);
+      if (f.status === "Fail") map[f.name].overallStatus = "Fail";
+    });
+    groupedFeatures = Object.values(map);
+  }
+
+  // Render unique features in left panel
+  function renderFeatureList(filterIndices) {
+    if (filterIndices) activeFilterIndices = filterIndices;
+    buildGroupedFeatures(filterIndices);
+    featureListEl.innerHTML = "";
+
+    groupedFeatures.forEach((f, idx) => {
+      const item = document.createElement("div");
+      item.className = "feature-item" + (idx === 0 ? " active" : "");
+      item.dataset.groupIndex = idx;
+
+      item.innerHTML = `
+        <div class="feature-left">
+          <div class="feature-name">${f.name}</div>
+          <div class="feature-time">${f.time || ""}</div>
+        </div>
+        <div class="feature-status ${f.overallStatus === "Pass" ? "status-pass" : "status-fail"}">
+          ${f.overallStatus} (${f.scenarios.length})
+        </div>
+      `;
+
+      item.addEventListener("click", () => selectFeature(idx));
+      featureListEl.appendChild(item);
+    });
+    if (featureFilterBadge) {
+      featureFilterBadge.style.display = activeFilterIndices ? "inline" : "none";
+    }
+  }
+
+  function clearFeatureFilter() {
+    activeFilterIndices = null;
+    renderFeatureList();
+    if (groupedFeatures.length) selectFeature(0);
+    if (featureFilterBadge) featureFilterBadge.style.display = "none";
+  }
+
+  // Select a feature — show its scenarios in the details panel
+  function selectFeature(groupIndex) {
+    const gf = groupedFeatures[groupIndex];
+    currentFeatureScenarios = gf.scenarios;
+
+    document.querySelectorAll(".feature-item").forEach(el => {
+      el.classList.toggle("active", parseInt(el.dataset.groupIndex) === groupIndex);
+    });
+
+    detailFeatureName.textContent = gf.name;
+    detailTime.textContent = gf.time || "";
+    detailStatus.textContent = gf.overallStatus;
+    detailStatus.className = "feature-status " + (gf.overallStatus === "Pass" ? "status-pass" : "status-fail");
+    detailDescription.textContent = gf.scenarios.length + " scenario(s)";
+
+    // Render scenario list
+    scenarioDetailContainer.style.display = "none";
+    scenarioListContainer.style.display = "block";
+    scenarioListEl.innerHTML = "";
+
+    gf.scenarios.forEach((sc, scIdx) => {
+      const scItem = document.createElement("div");
+      scItem.className = "scenario-item" + (scIdx === 0 ? " active" : "");
+      scItem.dataset.scIdx = scIdx;
+      scItem.innerHTML = `
+        <div class="scenario-left">
+          <div class="scenario-name">${sc.scenarioName}</div>
+          <div class="scenario-time">${sc.duration || "-"}</div>
+        </div>
+        <div class="feature-status ${sc.status === "Pass" ? "status-pass" : "status-fail"}">${sc.status}</div>
+      `;
+      scItem.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectScenario(sc, scIdx);
+      });
+      scenarioListEl.appendChild(scItem);
+    });
+
+    // Auto-select first scenario
+    if (gf.scenarios.length) {
+      selectScenario(gf.scenarios[0], 0);
+    }
+  }
+
+  // Select a scenario — show its steps in the detail container
+  function selectScenario(scenario, scIdx) {
+    document.querySelectorAll(".scenario-item").forEach(el => {
+      el.classList.toggle("active", parseInt(el.dataset.scIdx) === scIdx);
+    });
+
+    scenarioListContainer.style.display = "none";
+    scenarioDetailContainer.style.display = "block";
+
+    detailScenarioName.textContent = scenario.scenarioName || "";
+    detailDuration.textContent = scenario.duration || "-";
+
+    detailTags.innerHTML = "";
+    (scenario.tags || []).forEach(tag => {
+      const t = document.createElement("span");
+      t.className = "tag";
+      t.textContent = tag;
+      detailTags.appendChild(t);
+    });
+
+    stepList.innerHTML = "";
+    (scenario.steps || []).forEach(s => {
+      const li = document.createElement("li");
+      li.className = "step-item";
+      li.innerHTML = `
+        <div class="step-icon ${s.status}"></div>
+        <div class="step-text">${s.text}</div>
+        <div class="step-meta">${s.duration}</div>
+      `;
+      stepList.appendChild(li);
+    });
+  }
+
+  // Back to scenario list from a single scenario view
+  function backToScenarioList() {
+    scenarioDetailContainer.style.display = "none";
+    scenarioListContainer.style.display = "block";
+  }
+
+  renderFeatureList();
+  if (groupedFeatures.length) selectFeature(0);
+  populateDashboardTiming();
+  
+  // Set dynamic timestamps
+  if (typeof reportTimestamp !== 'undefined') {
+    document.getElementById('reportTime').textContent = reportTimestamp;
+  }
+  if ((!featureData || !featureData.length) && typeof detailTimestamp !== 'undefined') {
+    document.getElementById('detailTime').textContent = detailTimestamp;
+  }
+  
+  
+  /*  
+  =========================================================
+   3. CATEGORY VIEW (TAG-BASED FILTERING)
+  =========================================================
+  */
+  const tagListEl      = document.getElementById("tagList");
+  const tagDetailHeader = document.getElementById("tagDetailHeader");
+  const tagDetailBody   = document.getElementById("tagDetailBody");
+  
+  function renderTagList() {
+    tagListEl.innerHTML = "";
+    const tags = Object.keys(tagMap).sort();
+  
+    tags.forEach((tag, idx) => {
+      const item = document.createElement("div");
+      item.className = "tag-row-item" + (idx === 0 ? " active" : "");
+      item.dataset.tag = tag;
+  
+      item.innerHTML = `
+        <div>${tag}</div>
+        <div class="tag-count">${tagMap[tag].length} scenario(s)</div>
+      `;
+  
+      item.addEventListener("click", () => selectTag(tag));
+      tagListEl.appendChild(item);
+    });
+  
+    if (tags.length) selectTag(tags[0]);
+  }
+  
+  function selectTag(tag) {
+    document.querySelectorAll(".tag-row-item").forEach(el => {
+      el.classList.toggle("active", el.dataset.tag === tag);
+    });
+  
+    tagDetailHeader.textContent = `Scenarios with tag: ${tag}`;
+    tagDetailBody.innerHTML = "";
+  
+    tagMap[tag].forEach(s => {
+      const div = document.createElement("div");
+      div.style.borderBottom = "1px solid #f3f4f6";
+      div.style.padding = "6px 0";
+      div.innerHTML = `
+        <div style="font-weight:600">${s.scenarioName}</div>
+        <div style="font-size:12px;color:${s.status === "Pass" ? "#16a34a" : "#f44336"}">Status: ${s.status}</div>
+        <div style="font-size:12px;color:#6b7280">Feature: ${s.name}</div>
+        <div style="font-size:12px;color:#6b7280">${s.failureSummary || ""}</div>
+      `;
+      tagDetailBody.appendChild(div);
+    });
+  }
+  
+  renderTagList();
+  
+  
+  /*  
+  =========================================================
+   4. BUG VIEW (FAILED TEST CASES)
+  =========================================================
+  */
+  const bugTableBody = document.querySelector("#bugTable tbody");
+  
+  function renderBugs() {
+    bugTableBody.innerHTML = "";
+  
+    const failed = featureData.filter(f => f.status === "Fail");
+  
+    if (!failed.length) {
+      bugTableBody.innerHTML =
+        `<tr><td colspan="4" style="text-align:center;padding:10px;color:#888">No failed cases</td></tr>`;
+      return;
+    }
+  
+    failed.forEach((f, idx) => {
+      const tr = document.createElement("tr");
+      const screenshotIcon = f.screenshot ? ' 📷' : '';
+      tr.innerHTML = `
+        <td>${f.name}</td>
+        <td>${f.scenarioName}</td>
+        <td>
+          <a href="#" class="bug-link" data-index="${idx}">
+            ${f.failureSummary || "View failure"}${screenshotIcon}
+          </a>
+        </td>
+        <td>
+          ${f.screenshot ? '<span style="color: #059669;">📷 Screenshot Available</span>' : '<span style="color: #9ca3af;">No Screenshot</span>'}
+        </td>
+      `;
+  
+      tr.querySelector(".bug-link").addEventListener("click", (e) => {
+        e.preventDefault();
+        if (typeof window.openBugModalAnimated === "function") {
+          window.openBugModalAnimated(f);
+        }
+      });
+  
+      bugTableBody.appendChild(tr);
+    });
+  }
+  
+  renderBugs();
+
+
+  /*  
+  =========================================================
+   6. SIDEBAR NAVIGATION
+  =========================================================
+  */
+  const sidebarIcons = document.querySelectorAll(".sidebar-icon");
+  const views = {
+    dashboard: document.getElementById("view-dashboard"),
+    category : document.getElementById("view-category"),
+    bugs     : document.getElementById("view-bugs"),
+    api      : document.getElementById("view-api"),
+    track    : document.getElementById("view-track"),
+    search   : document.getElementById("view-search")
+  };
+  
+ sidebarIcons.forEach(icon => {
+  icon.addEventListener("click", () => {
+    const viewId = icon.dataset.view;
+
+    // activate correct view
+    Object.keys(views).forEach(v => {
+      views[v].classList.toggle("active", v === viewId);
+    });
+
+    sidebarIcons.forEach(i => i.classList.remove("active"));
+    icon.classList.add("active");
+
+    // clear search filter when switching to dashboard
+    if (viewId === "dashboard") clearFeatureFilter();
+
+    // DARK MODE ONLY FOR TRACK
+    const trackView = document.getElementById("view-track");
+    if (viewId === "track") {
+  trackView.classList.add("dark-track");
+
+  setTimeout(() => {
+    populateTrackExecutionSummary();
+    renderTrackTimelineChart();
+  }, 100);
+} else {
+  trackView.classList.remove("dark-track");
+}
+
+
+
+   
+  });
+});
+
+// Status navigation (switches back to dashboard, clears filter)
+document.getElementById("statusNav").addEventListener("click", (e) => {
+  e.preventDefault();
+  document.getElementById("statusNav").classList.add("active");
+  document.getElementById("searchNav").classList.remove("active");
+  document.querySelectorAll(".sidebar-icon").forEach(i => i.classList.remove("active"));
+  document.querySelector('[data-view="dashboard"]').classList.add("active");
+  Object.keys(views).forEach(v => views[v].classList.remove("active"));
+  views.dashboard.classList.add("active");
+  document.getElementById("view-track").classList.remove("dark-track");
+  clearFeatureFilter();
+});
+
+// Search functionality
+document.getElementById("searchNav").addEventListener("click", (e) => {
+  e.preventDefault();
+  document.getElementById("searchNav").classList.add("active");
+  document.getElementById("statusNav").classList.remove("active");
+  document.querySelectorAll(".sidebar-icon").forEach(i => i.classList.remove("active"));
+  Object.keys(views).forEach(v => views[v].classList.remove("active"));
+  if (views.search) views.search.classList.add("active");
+  document.getElementById("view-track").classList.remove("dark-track");
+});
+
+(function() {
+  const searchInput = document.getElementById("searchInput");
+  const searchResults = document.getElementById("searchResults");
+  if (!searchInput || !searchResults) return;
+
+  function escapeHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, function(c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c] || c;
+    });
+  }
+
+  function highlightText(text, query) {
+    const escaped = escapeHtml(text);
+    if (!query) return escaped;
+    const regex = new RegExp("(" + query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
+    return escaped.replace(regex, "<mark>$1</mark>");
+  }
+
+  searchInput.addEventListener("input", function() {
+    const query = this.value.trim().toLowerCase();
+    if (!query) {
+      searchResults.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-soft);">Start typing to search...</div>';
+      return;
+    }
+
+    const matchingIndices = [];
+    const results = (featureData || []).filter((f, i) => {
+      const match = (f.name || "").toLowerCase().includes(query)
+        || (f.scenarioName || "").toLowerCase().includes(query)
+        || (f.failureSummary || "").toLowerCase().includes(query)
+        || (f.tags || []).some(t => t.toLowerCase().includes(query))
+        || (f.steps || []).some(s => (s.text || "").toLowerCase().includes(query));
+      if (match) matchingIndices.push(i);
+      return match;
+    });
+
+    if (!results.length) {
+      searchResults.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-soft);">No results found.</div>';
+      return;
+    }
+
+    searchResults.innerHTML = results.map(r => {
+      const idx = featureData.indexOf(r);
+      return '<div class="search-result-item" data-feature-idx="' + idx + '">' +
+        '<div class="search-result-left">' +
+          '<div class="search-result-name">' + highlightText(r.scenarioName, query) + '</div>' +
+          '<div class="search-result-feature">' + highlightText(r.name, query) + '</div>' +
+        '</div>' +
+        '<div class="feature-status ' + (r.status === "Pass" ? "status-pass" : "status-fail") + '">' + r.status + '</div>' +
+      '</div>';
+    }).join("");
+
+    searchResults.querySelectorAll(".search-result-item").forEach(el => {
+      el.addEventListener("click", function() {
+        const idx = parseInt(this.dataset.featureIdx);
+        document.querySelectorAll(".sidebar-icon").forEach(i => i.classList.remove("active"));
+        document.querySelector('[data-view="dashboard"]').classList.add("active");
+        document.getElementById("statusNav").classList.add("active");
+        document.getElementById("searchNav").classList.remove("active");
+        Object.keys(views).forEach(v => views[v].classList.remove("active"));
+        views.dashboard.classList.add("active");
+        document.getElementById("view-track").classList.remove("dark-track");
+        renderFeatureList(matchingIndices);
+        setTimeout(() => {
+          const targetScenario = featureData[idx];
+          const groupIdx = groupedFeatures.findIndex(g => g.name === targetScenario.name);
+          if (groupIdx >= 0) {
+            selectFeature(groupIdx);
+            const scIdx = groupedFeatures[groupIdx].scenarios.findIndex(s => s === targetScenario);
+            if (scIdx >= 0) selectScenario(targetScenario, scIdx);
+          }
+        }, 0);
+      });
+    });
+  });
+})();
+
+
+  
+
+
+
+
+
+</script>
+
+
+<!-- Failure Details Modal -->
+<!-- ===== Animated Modal: REPLACE your existing modal block with this entire block ===== -->
+<!-- Modal HTML -->
+<div id="bugModal" class="anim-modal" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="anim-backdrop" data-backdrop></div>
+
+  <div class="anim-wrapper" role="document" aria-labelledby="bugModalTitle" tabindex="-1">
+    <div class="anim-content" role="presentation">
+      <div class="modal-header">
+        <div class="modal-title" id="bugModalTitle">Failure Details</div>
+        <button class="modal-close" id="modalCloseBtn" aria-label="Close dialog">✕</button>
+      </div>
+
+      <div class="modal-body" id="bugModalBody" tabindex="0">
+        <!-- dynamic content injected here -->
+      </div>
+
+      <div class="modal-footer" style="text-align:right;padding:12px 16px;border-top:1px solid #f1f1f1">
+        <button class="btn" id="modalCloseFooter">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Animated modal CSS -->
+<style>
+/* container hidden by default */
+.anim-modal { position: fixed; inset: 0; display: none; z-index: 1200; }
+
+/* backdrop (fades in) */
+.anim-backdrop {
+  position: absolute; inset: 0;
+  background: rgba(2,6,23,0.55);
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+
+/* wrapper centers the modal and provides the slide/scale animation */
+.anim-wrapper {
+  position: absolute; inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none; /* allows backdrop clicks to register first */
+}
+
+/* modal panel (scaled & translated for animation) */
+.anim-content {
+  width: 680px;
+  max-width: calc(100% - 40px);
+  max-height: 80vh;
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 10px 40px rgba(2,6,23,0.35);
+  overflow: hidden;
+  transform: translateY(12px) scale(0.985);
+  opacity: 0;
+  transition: transform 320ms cubic-bezier(.2,.9,.3,1), opacity 240ms ease;
+  pointer-events: auto;
+  display:flex;
+  flex-direction:column;
+}
+
+.track-metrics .metric-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 13px;
+}
+
+.metric-label {
+  color: #6b7280;
+}
+
+.metric-value {
+  font-weight: 600;
+}
+
+
+/* modal visible state */
+.anim-modal.active { display: block; }
+.anim-modal.active .anim-backdrop { opacity: 1; }
+.anim-modal.active .anim-content { transform: translateY(0) scale(1); opacity: 1; }
+
+/* header */
+.modal-header {
+  background: linear-gradient(90deg,#263238,#1f2937);
+  color: #fff;
+  padding: 12px 16px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.modal-title { font-weight:700; font-size:16px; }
+
+/* close button */
+.modal-close {
+  background: transparent; border: none; color: #fff; font-size:18px; cursor:pointer;
+}
+
+/* body */
+.modal-body {
+  padding: 16px;
+  color:#111827;
+  font-size:13px;
+  overflow-y:auto;
+  line-height:1.45;
+}
+
+/* footer */
+.modal-footer .btn {
+  padding:8px 12px;
+  border-radius:8px;
+  border:1px solid #e6e9ee;
+  background:#fff;
+  cursor:pointer;
+}
+
+/* small helpers for modal content appearance */
+.modal-section-title { font-weight:600; margin-top:10px; color:#111827; }
+.modal-error { color:#d32f2f; font-weight:700; margin-top:6px; }
+.screenshot-thumb { margin-top:8px; max-width:100%; border-radius:6px; border:1px solid #eee; }
+
+/* focus styles */
+.anim-content:focus { outline: none; box-shadow: 0 0 0 4px rgba(99,102,241,0.12); }
+
+
+
+#view-track .card {
+  animation: fadeInUp 0.35s ease;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+/* ===== Bugs Modal Styling ===== */
+
+.bug-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 13px;
+}
+
+.bug-section {
+  background: #f9fafb;
+  border-radius: 8px;
+  padding: 12px 14px;
+  border-left: 4px solid #ef4444;
+}
+
+.bug-section h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: #b91c1c;
+}
+
+.bug-summary {
+  line-height: 1.6;
+  color: #1f2937;
+}
+
+.bug-step {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 10px;
+  margin-bottom: 8px;
+}
+
+.bug-step-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.bug-step-meta {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.bug-error {
+  margin-top: 6px;
+  background: #111827;
+  color: #f9fafb;
+  padding: 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  overflow-x: auto;
+}
+
+.bug-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  background: #fff1f2;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 12px;
+}
+
+
+</style>
+
+<!-- Animated modal JS -->
+<script>
+/*
+  Replace previous modal open/close functions with the following.
+  Functions:
+    openBugModalAnimated(featureObj)  -> opens with animation and injects content
+    closeBugModalAnimated()          -> closes with animation
+  Also adds ESC handler, backdrop click, footer/close-button clicks, and focus trap
+*/
+
+(function() {
+  const modal = document.getElementById('bugModal');
+  const backdrop = modal.querySelector('[data-backdrop]');
+  const content = modal.querySelector('.anim-content');
+  const closeBtn = document.getElementById('modalCloseBtn');
+  const closeFooter = document.getElementById('modalCloseFooter');
+  const bodyEl = document.getElementById('bugModalBody');
+
+  // track last focused element so we can return focus on close
+  let lastFocus = null;
+
+  // small utility to safely escape HTML
+  function escapeHtml(s) {
+    if (!s) return '';
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  // Build modal content from feature object
+  function buildModalHtml(f) {
+    let failedSteps = (f.steps || []).filter(s => s.status === 'fail');
+    let stepsHtml = '';
+    failedSteps.forEach(s => {
+      stepsHtml += `
+        <div class="modal-section-title">❌ Failed Step</div>
+        <div><strong>Step:</strong> ${escapeHtml(s.text)}</div>
+        <div><strong>Duration:</strong> ${escapeHtml(s.duration || '-')}</div>
+        ${s.errorMessage ? `<div class="modal-error" style="margin-top: 8px; background: #fef2f2; padding: 8px; border-radius: 4px; border-left: 4px solid #ef4444;">${escapeHtml(s.errorMessage)}</div>` : ''}
+        ${s.screenshot ? `<div style="margin-top: 8px;"><img src="${s.screenshot}" class="screenshot-thumb" alt="Step screenshot" style="max-width: 100%; border-radius: 6px; border: 1px solid #e5e7eb; cursor: pointer;" onclick="this.style.transform = this.style.transform ? '' : 'scale(1.5)'; this.style.zIndex = this.style.zIndex ? '' : '999'; this.style.position = this.style.position ? '' : 'relative';"></div>` : ''}
+      `;
+    });
+
+    const errMsg = f.errorMessage ? `<div class="modal-section-title">Error Message</div><pre style="background: #1f2937; color: #f9fafb; padding: 12px; border-radius: 6px; font-size: 12px; overflow-x: auto;">${escapeHtml(f.errorMessage)}</pre>` : '';
+    const stack = f.stackTrace ? `<div class="modal-section-title">Stack Trace</div><pre style="background: #1f2937; color: #f9fafb; padding: 12px; border-radius: 6px; font-size: 12px; overflow-x: auto;">${escapeHtml(f.stackTrace)}</pre>` : '';
+    
+    // Enhanced screenshot handling
+    let screenshotSection = '';
+    if (f.screenshot) {
+      screenshotSection = `
+        <div class="modal-section-title">📷 Screenshot</div>
+        <div style="text-align: center; margin-top: 8px;">
+          <img src="${f.screenshot}" class="screenshot-thumb" alt="Failure screenshot" 
+               style="max-width: 100%; max-height: 400px; border-radius: 8px; border: 2px solid #e5e7eb; box-shadow: 0 4px 8px rgba(0,0,0,0.1); cursor: pointer;" 
+               onclick="this.style.transition = 'transform 0.3s ease'; this.style.transform = this.style.transform ? '' : 'scale(1.8)'; this.style.zIndex = this.style.zIndex ? '' : '999'; this.style.position = this.style.position ? '' : 'relative';"
+               title="Click to zoom">
+          <div style="font-size: 11px; color: #6b7280; margin-top: 4px;">💡 Click image to zoom</div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="modal-section-title">Failure Summary</div>
+      <div class="modal-error">${escapeHtml(f.failureSummary || 'No summary provided.')}</div>
+      ${screenshotSection}
+      ${stepsHtml}
+      ${errMsg}
+      ${stack}
+    `;
+  }
+
+  // Focusable elements inside the modal for focus trap
+  function getFocusable() {
+    return modal.querySelectorAll('a[href], button, textarea, input, select, [tabindex]:not([tabindex="-1"])');
+  }
+
+  function trapFocus(e) {
+    const focusable = Array.from(getFocusable());
+    if (focusable.length === 0) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    if (e.key === 'Tab') {
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    } else if (e.key === 'Escape') {
+      // close on ESC
+      e.preventDefault();
+      closeBugModalAnimated();
+    }
+  }
+
+  // Open modal with feature object (f)
+  window.openBugModalAnimated = function(f) {
+    if (!modal) return;
+    lastFocus = document.activeElement;
+
+    // inject content
+    document.getElementById('bugModalTitle').textContent = `${f.name} → ${f.scenarioName}`;
+    bodyEl.innerHTML = buildModalHtml(f);
+
+    // show modal
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+
+    // small delay to ensure CSS transitions run
+    requestAnimationFrame(() => {
+      // put focus inside modal content
+      const focusable = getFocusable();
+      if (focusable.length) focusable[0].focus();
+      else bodyEl.focus();
+    });
+
+    // keyboard handlers
+    document.addEventListener('keydown', trapFocus);
+  };
+
+  // Close modal
+  window.closeBugModalAnimated = function() {
+    if (!modal) return;
+    modal.classList.remove('active');
+    modal.setAttribute('aria-hidden', 'true');
+
+    document.removeEventListener('keydown', trapFocus);
+
+    // return focus to last focused element
+    if (lastFocus && typeof lastFocus.focus === 'function') {
+      lastFocus.focus();
+    }
+  };
+
+  // Backdrop click closes modal
+  backdrop.addEventListener('click', closeBugModalAnimated);
+
+  // close buttons
+  if (closeBtn) closeBtn.addEventListener('click', closeBugModalAnimated);
+  if (closeFooter) closeFooter.addEventListener('click', closeBugModalAnimated);
+
+  // ensure clicking outside modal content but inside wrapper also closes (safety)
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeBugModalAnimated();
+  });
+})();
+let trackChartInstance = null;
+
+function populateTrackExecutionSummary() {
+  const summary = dashboardSummary || {};
+  const scenarios = summary.scenarios || { pass: 0, fail: 0, skip: 0 };
+  const steps = summary.steps || { pass: 0, fail: 0, skip: 0 };
+  const totalScenarios = scenarios.pass + scenarios.fail + scenarios.skip;
+  const totalSteps = steps.pass + steps.fail + steps.skip;
+
+  document.getElementById("trackStart").textContent = formatSummaryDate(summary, "runStartIso", "runStart");
+  document.getElementById("trackEnd").textContent = formatSummaryDate(summary, "runEndIso", "runEnd");
+  document.getElementById("trackDuration").textContent = formatSummaryDuration(summary);
+  document.getElementById("trackScenarioCount").textContent = `${scenarios.pass} / ${totalScenarios}`;
+  document.getElementById("trackPassPercent").textContent =
+    totalScenarios ? `${((scenarios.pass / totalScenarios) * 100).toFixed(1)}%` : "0%";
+  document.getElementById("trackStepSummary").textContent =
+    `${totalSteps} (${steps.pass}✓ ${steps.fail}✕ ${steps.skip}↷)`;
+}
+
+function renderTrackTimelineChart() {
+  const canvas = document.getElementById("trackChart");
+  if (!canvas) return;
+
+  if (trackChartInstance) {
+    trackChartInstance.destroy();
+  }
+
+  const featureTotals = {};
+  featureData.forEach(f => {
+    const featureName = f.name || "Unnamed Feature";
+    let total = 0;
+
+    (f.steps || []).forEach(s => {
+      if (s.duration) {
+        const match = String(s.duration).match(/([\d.]+)/);
+        if (match) {
+          total += parseFloat(match[1]);
+        }
+      }
+    });
+
+    featureTotals[featureName] = (featureTotals[featureName] || 0) + total;
+  });
+
+  const labels = Object.keys(featureTotals);
+  const values = labels.map(label => Number(featureTotals[label].toFixed(2)));
+
+  trackChartInstance = new Chart(canvas.getContext("2d"), {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [{
+        data: values,
+        backgroundColor: ["#1f9d55", "#2f80ed", "#ff8a00", "#7c3aed", "#d14343", "#0f766e"],
+        borderRadius: 8,
+        maxBarThickness: 48
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              return `Execution Time: ${context.raw}s`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: "#355070" },
+          grid: { display: false }
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { color: "#355070" },
+          grid: { color: "rgba(83,109,140,0.14)" },
+          title: {
+            display: true,
+            text: "Seconds",
+            color: "#355070"
+          }
+        }
+      }
+    }
+  });
+}
+
+// ================================
+// TRACK DARK MODE TOGGLE
+// ================================
+(function () {
+  const toggleBtn = document.getElementById("trackDarkToggle");
+  const trackView = document.getElementById("view-track");
+
+  if (!toggleBtn || !trackView) return;
+
+  toggleBtn.addEventListener("click", () => {
+    const enabled = trackView.classList.toggle("dark-track");
+    toggleBtn.textContent = enabled ? "☀ Light Mode" : "🌙 Dark Mode";
+  });
+
+  
+})();
+
+
+</script>
+
+<style>
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+  }
+  .modal-overlay.active {
+    display: flex;
+  }
+  .modal-content {
+    width: 520px;
+    max-height: 80vh;
+    background: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+  }
+  .modal-header {
+    background: #263238;
+    color: #fff;
+    padding: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-title {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .modal-close {
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+  }
+  .modal-body {
+    padding: 14px;
+    font-size: 13px;
+    color: #444;
+    overflow-y: auto;
+  }
+  .modal-section-title {
+    font-weight: 600;
+    margin-top: 10px;
+  }
+  .modal-error {
+    color: #d32f2f;
+    font-weight: 600;
+  }
+  .screenshot-thumb {
+    margin-top: 6px;
+    max-width: 100%;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+  }
+
+  /* =========================
+   DARK MODE : TRACK VIEW
+========================= */
+
+.view#view-track.dark-track {
+  background: #0f172a;
+}
+
+.view#view-track.dark-track .card {
+  background: #020617;
+  border: 1px solid #1e293b;
+  box-shadow: none;
+}
+
+.view#view-track.dark-track h3,
+.view#view-track.dark-track .card-sub {
+  color: #e5e7eb;
+}
+
+.view#view-track.dark-track .metric-label {
+  color: #94a3b8;
+}
+
+.view#view-track.dark-track .metric-value {
+  color: #f8fafc;
+  font-weight: 600;
+}
+
+.view#view-track.dark-track canvas {
+  background: transparent;
+}
+
+/* Axis + grid (Chart.js) background fix */
+.view#view-track.dark-track {
+  --chart-grid: rgba(148,163,184,0.15);
+  --chart-text: #e5e7eb;
+}
+
+/* =========================
+   TRACK DARK MODE TOGGLE
+========================= */
+.track-dark-toggle {
+  background: #1e293b;
+  color: #e5e7eb;
+  border: 1px solid #334155;
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  margin: 6px 0 10px;
+}
+
+.track-dark-toggle:hover {
+  background: #334155;
+}
+
+</style>
+
+
+<script>
+(function apiStatsView() {
+  const table = document.getElementById("apiStatsTable");
+  if (!table) return;
+
+  const tbody = table.querySelector("tbody");
+  const searchInput = document.getElementById("apiSearchInput");
+  const scenarioFilter = document.getElementById("apiScenarioFilter");
+  const slowThresholdMs = 2000;
+  let sortKey = "timestamp";
+  let sortDirection = "desc";
+  const mappingState = (defectMappings && defectMappings.byKey) ? defectMappings.byKey : (defectMappings || {});
+
+  function escapeHtml(value) {
+    return String(value || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function formatBytes(bytes) {
+    const value = Number(bytes);
+    if (!Number.isFinite(value) || value <= 0) {
+      return "-";
+    }
+    if (value >= 1024 * 1024) {
+      return `${(value / (1024 * 1024)).toFixed(2)} MB`;
+    }
+    if (value >= 1024) {
+      return `${(value / 1024).toFixed(2)} KB`;
+    }
+    return `${value} B`;
+  }
+
+  function formatTime(value) {
+    const numeric = Number(value) || 0;
+    return `${numeric} ms`;
+  }
+
+  function getFilteredRows() {
+    const searchTerm = String(searchInput && searchInput.value || "").trim().toLowerCase();
+    const scenario = String(scenarioFilter && scenarioFilter.value || "");
+
+    return (apiStatsData || []).filter(row => {
+      const matchesScenario = !scenario || row.scenarioName === scenario;
+      const matchesSearch = !searchTerm || String(row.url || "").toLowerCase().includes(searchTerm);
+      return matchesScenario && matchesSearch;
+    });
+  }
+
+  function sortRows(rows) {
+    return rows.slice().sort((left, right) => {
+      const a = left[sortKey];
+      const b = right[sortKey];
+
+      if (sortKey === "_details") {
+        return 0;
+      }
+      if (sortKey === "_defect") {
+        return 0;
+      }
+
+      if (sortKey === "timestamp") {
+        const diff = new Date(a).getTime() - new Date(b).getTime();
+        return sortDirection === "asc" ? diff : -diff;
+      }
+
+      if (typeof a === "number" || typeof b === "number") {
+        const diff = Number(a || 0) - Number(b || 0);
+        return sortDirection === "asc" ? diff : -diff;
+      }
+
+      const compare = String(a || "").localeCompare(String(b || ""));
+      return sortDirection === "asc" ? compare : -compare;
+    });
+  }
+
+  function renderSummary(rows) {
+    const total = rows.length;
+    const totalTime = rows.reduce((sum, row) => sum + (Number(row.responseTimeMs) || 0), 0);
+    const avg = total ? Math.round(totalTime / total) : 0;
+    const slowest = rows.reduce((candidate, row) => {
+      if (!candidate || Number(row.responseTimeMs) > Number(candidate.responseTimeMs)) {
+        return row;
+      }
+      return candidate;
+    }, null);
+    const failed = rows.filter(row => Number(row.statusCode) < 200 || Number(row.statusCode) >= 300).length;
+
+    document.getElementById("apiTotalCalls").textContent = String(total);
+    document.getElementById("apiAvgTime").textContent = `${avg} ms`;
+    document.getElementById("apiSlowestTime").textContent = slowest ? `${Number(slowest.responseTimeMs)} ms` : "0 ms";
+    document.getElementById("apiFailedCount").textContent = String(failed);
+  }
+
+  function renderTable() {
+    const rows = sortRows(getFilteredRows());
+    renderSummary(rows);
+
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#64748b;">No API calls captured for this selection.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map((row, index) => {
+      const statusCode = Number(row.statusCode) || 0;
+      const responseTime = Number(row.responseTimeMs) || 0;
+      const rowClass = statusCode < 200 || statusCode >= 300
+        ? "api-row-failed"
+        : responseTime > slowThresholdMs
+          ? "api-row-slow"
+          : "";
+
+      const mapped = row.defectKey ? mappingState[row.defectKey] : null;
+      const defectCell = mapped
+        ? `<a class="bug-created-link" href="${escapeHtml(mapped.bugUrl)}" target="_blank" rel="noopener noreferrer">Defect #${escapeHtml(mapped.bugId)}</a>`
+        : (statusCode < 200 || statusCode >= 300)
+          ? `<button type="button" class="create-defect-btn" data-api-defect="${escapeHtml(row.defectKey)}">Create Defect</button>`
+          : `<span class="bug-inline-note">-</span>`;
+
+      return `
+        <tr class="${rowClass}" data-api-row="${index}">
+          <td><button type="button" class="api-detail-btn" data-toggle-api="${index}">+</button></td>
+          <td>${defectCell}</td>
+          <td>${escapeHtml(new Date(row.timestamp).toLocaleString("en-IN"))}</td>
+          <td>${escapeHtml(row.method)}</td>
+          <td>${escapeHtml(statusCode)}</td>
+          <td>${escapeHtml(formatTime(responseTime))}</td>
+          <td>${escapeHtml(formatBytes(row.responseSizeBytes))}</td>
+          <td>${escapeHtml(row.scenarioName)}</td>
+          <td class="api-endpoint">${escapeHtml(row.url)}</td>
+        </tr>
+        <tr class="api-details-row" data-api-details="${index}" style="display:none;">
+          <td colspan="9">
+            <div class="api-details-grid">
+              <div class="api-details-key">Feature</div>
+              <div class="api-details-val">${escapeHtml(row.feature || "-")}</div>
+              <div class="api-details-key">Scenario</div>
+              <div class="api-details-val">${escapeHtml(row.scenarioName || "-")}</div>
+              <div class="api-details-key">Timestamp</div>
+              <div class="api-details-val">${escapeHtml(row.timestamp)}</div>
+              <div class="api-details-key">Endpoint</div>
+              <div class="api-details-val">${escapeHtml(row.url)}</div>
+              <div class="api-details-key">Preview</div>
+              <div class="api-details-val">${escapeHtml(row.responsePreview || row.requestPreview || "Preview not captured")}</div>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function populateScenarioFilter() {
+    const scenarios = [...new Set((apiStatsData || []).map(row => row.scenarioName).filter(Boolean))].sort();
+    scenarioFilter.innerHTML = '<option value="">All scenarios</option>' + scenarios.map(name => (
+      `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`
+    )).join("");
+  }
+
+  Array.prototype.forEach.call(table.querySelectorAll("th[data-sort-key]"), header => {
+    header.addEventListener("click", () => {
+      const key = header.getAttribute("data-sort-key");
+      if (!key) return;
+
+      if (sortKey === key) {
+        sortDirection = sortDirection === "asc" ? "desc" : "asc";
+      } else {
+        sortKey = key;
+        sortDirection = key === "timestamp" ? "desc" : "asc";
+      }
+
+      renderTable();
+    });
+  });
+
+  if (searchInput) {
+    searchInput.addEventListener("input", renderTable);
+  }
+
+  if (scenarioFilter) {
+    scenarioFilter.addEventListener("change", renderTable);
+  }
+
+  populateScenarioFilter();
+  renderTable();
+
+  table.addEventListener("click", event => {
+    const target = event.target;
+    if (!target || !target.getAttribute) return;
+
+    const apiDefectKey = target.getAttribute("data-api-defect");
+    if (apiDefectKey) {
+      const row = (apiStatsData || []).find(item => item && item.defectKey === apiDefectKey);
+      if (!row) return;
+
+      target.disabled = true;
+      target.textContent = "Creating...";
+
+      const apiBaseUrl = (defectApiConfig && defectApiConfig.baseUrl) || "http://127.0.0.1:3050";
+      const apiPayload = {
+        defectKey: apiDefectKey,
+        testName: `${row.scenarioName} API ${row.method} ${row.url}`.slice(0, 180),
+        feature: row.feature || "API",
+        scenario: row.scenarioName || "API Failure",
+        stepsExecuted: [
+          { status: "pass", text: "Open application and reach the relevant screen" },
+          { status: "fail", text: `${row.method} ${row.url}`, duration: `${row.responseTimeMs}ms` }
+        ],
+        failedSteps: [
+          { text: `${row.method} ${row.url}` }
+        ],
+        errorMessage: `API returned status ${row.statusCode} in ${row.responseTimeMs}ms`,
+        stackTrace: "",
+        screenshotPath: null,
+        screenshotData: null,
+        screenshotMediaType: null,
+        expectedResult: "API should return a successful 2xx response.",
+        testType: "API",
+        tags: [],
+        apiStats: [row]
+      };
+
+      fetch(`${apiBaseUrl}/api/defects`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(apiPayload)
+      })
+        .then(r => r.json().then(p => ({ ok: r.ok, payload: p })))
+        .then(result => {
+          if (!result.ok) {
+            throw new Error(result.payload && result.payload.message ? result.payload.message : "Defect creation failed");
+          }
+
+          mappingState[apiDefectKey] = {
+            bugId: result.payload.bugId,
+            bugUrl: result.payload.bugUrl,
+            title: result.payload.title || "",
+            defectKey: apiDefectKey,
+            priority: result.payload.priority || "P2",
+            severity: result.payload.severity || "Medium",
+            warnings: result.payload.warnings || []
+          };
+          renderTable();
+        })
+        .catch(err => {
+          target.disabled = false;
+          target.textContent = "Create Defect";
+          console.error("API defect creation failed", err);
+        });
+
+      return;
+    }
+
+    const index = target.getAttribute("data-toggle-api");
+    if (index === null || index === undefined) return;
+
+    const detailsRow = table.querySelector(`tr[data-api-details="${index}"]`);
+    if (!detailsRow) return;
+
+    const visible = detailsRow.style.display !== "none";
+    detailsRow.style.display = visible ? "none" : "";
+    target.textContent = visible ? "+" : "−";
+  });
+})();
+</script>
+
+<style>
+.bug-action-cell {
+  min-width: 180px;
+}
+
+.bug-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.create-defect-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  background: #dc2626;
+  color: #fff;
+}
+
+.create-defect-btn:hover {
+  background: #b91c1c;
+}
+
+.create-defect-btn:disabled {
+  background: #94a3b8;
+  cursor: wait;
+}
+
+.bug-created-link {
+  color: #0f766e;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.bug-created-link:hover {
+  text-decoration: underline;
+}
+
+.bug-inline-note {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.bug-inline-error {
+  font-size: 11px;
+  color: #b91c1c;
+}
+.bug-inline-warn {
+  font-size: 11px;
+  color: #b45309;
+}
+
+.search-result-item {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-soft);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.search-result-item:hover {
+  background: #f7fbff;
+}
+.search-result-left {
+  display: flex;
+  flex-direction: column;
+}
+.search-result-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+.search-result-feature {
+  font-size: 11px;
+  color: var(--text-soft);
+}
+.search-result-item mark {
+  background: #fde68a;
+  color: #1e293b;
+  border-radius: 2px;
+  padding: 0 2px;
+}
+</style>
+
+<script>
+(function defectCreationReportUi() {
+  const bugTableBodyRef = document.querySelector("#bugTable tbody");
+  if (!bugTableBodyRef) return;
+
+  const mappingState = (defectMappings && defectMappings.byKey) ? defectMappings.byKey : (defectMappings || {});
+
+  function escapeHtml(value) {
+    return String(value || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function showFailureModal(row) {
+    const resolvedRow = {
+      ...row,
+      screenshot: resolveRowScreenshot(row)
+    };
+
+    if (typeof window.openBugModalAnimated === "function") {
+      window.openBugModalAnimated(resolvedRow);
+    }
+  }
+
+  function resolveRowScreenshot(row) {
+    if (row && row.screenshot) {
+      return row.screenshot;
+    }
+
+    const steps = Array.isArray(row && row.steps) ? row.steps : [];
+    for (let i = 0; i < steps.length; i++) {
+      if (steps[i] && steps[i].screenshot) {
+        return steps[i].screenshot;
+      }
+    }
+
+    return null;
+  }
+
+  function getMappedDefect(row) {
+    return mappingState[row.defectKey] || null;
+  }
+
+  function buildBugCell(row) {
+    const mapped = getMappedDefect(row);
+    const hasScreenshot = Boolean(resolveRowScreenshot(row));
+    const reportTooLarge = reportMeta && reportMeta.sizeBytes && reportMeta.maxAttachmentBytes
+      ? Number(reportMeta.sizeBytes) > Number(reportMeta.maxAttachmentBytes)
+      : false;
+    const reportWarning = reportTooLarge
+      ? `Execution report is ${Math.round((Number(reportMeta.sizeBytes) / (1024 * 1024)) * 10) / 10} MB and may not attach.`
+      : "";
+    if (mapped) {
+      const warnings = Array.isArray(mapped.warnings) ? mapped.warnings : [];
+      return `
+        <div class="bug-actions">
+          <a class="bug-created-link" href="${escapeHtml(mapped.bugUrl)}" target="_blank" rel="noopener noreferrer">Bug #${escapeHtml(mapped.bugId)}</a>
+          <span class="bug-inline-note">${mapped.title ? escapeHtml(mapped.title) : "Created from automation"}</span>
+          <span class="bug-inline-note">${escapeHtml(mapped.priority || "P2")} / ${escapeHtml(mapped.severity || "Medium")}</span>
+          <span class="bug-inline-note">${hasScreenshot ? "Screenshot attached" : "No screenshot"}</span>
+          ${warnings.length ? `<span class="bug-inline-warn">${escapeHtml(warnings[0])}</span>` : ""}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="bug-actions">
+        <button type="button" class="create-defect-btn" data-defect-key="${escapeHtml(row.defectKey)}">Create Defect</button>
+        <span class="bug-inline-note">AI classification at creation time</span>
+        ${reportWarning ? `<span class="bug-inline-warn">${escapeHtml(reportWarning)}</span>` : ""}
+        <span class="bug-inline-note">${hasScreenshot ? "Screenshot ready" : "No screenshot"}</span>
+      </div>
+    `;
+  }
+
+  function persistMapping(row, created) {
+    mappingState[row.defectKey] = {
+      bugId: created.bugId,
+      bugUrl: created.bugUrl,
+      title: created.title || "",
+      defectKey: row.defectKey,
+      priority: created.priority || "P2",
+      severity: created.severity || "Medium",
+      category: created.category || "Functionality",
+      functionality: created.functionality || "UI",
+      warnings: created.warnings || []
+    };
+  }
+
+  async function createDefect(row, button) {
+    const apiBaseUrl = (defectApiConfig && defectApiConfig.baseUrl) || "http://127.0.0.1:3050";
+    button.disabled = true;
+    button.textContent = "Creating...";
+
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/defects`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(row.defectPayload)
+      });
+
+      const payload = await response.json();
+      if (!response.ok) {
+        throw new Error(payload.message || "Defect creation failed");
+      }
+
+      persistMapping(row, payload);
+      renderDefectBugs();
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = "Create Defect";
+      const message = error && error.message ? error.message : "Defect creation failed";
+      const host = button.closest(".bug-actions");
+      if (host) {
+        const note = document.createElement("span");
+        note.className = "bug-inline-error";
+        note.textContent = message;
+        host.appendChild(note);
+      }
+      console.error("Create defect failed", error);
+    }
+  }
+
+  window.renderDefectBugs = function renderDefectBugs() {
+    bugTableBodyRef.innerHTML = "";
+
+    const failedRows = featureData.filter(row => row.status === "Fail");
+    if (!failedRows.length) {
+      bugTableBodyRef.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:10px;color:#888">No failed cases</td></tr>';
+      return;
+    }
+
+    failedRows.forEach(row => {
+      const tr = document.createElement("tr");
+      const hasScreenshot = Boolean(resolveRowScreenshot(row));
+      tr.innerHTML = `
+        <td>${escapeHtml(row.name)}</td>
+        <td>${escapeHtml(row.scenarioName)}</td>
+        <td><a href="#" class="bug-link">${escapeHtml(row.failureSummary || "View failure")}${hasScreenshot ? " [Screenshot]" : ""}</a></td>
+        <td class="bug-action-cell">${buildBugCell(row)}</td>
+      `;
+
+      const detailLink = tr.querySelector(".bug-link");
+      if (detailLink) {
+        detailLink.addEventListener("click", function(event) {
+          event.preventDefault();
+          showFailureModal(row);
+        });
+      }
+
+      const defectButton = tr.querySelector(".create-defect-btn");
+      if (defectButton) {
+        defectButton.addEventListener("click", function() {
+          createDefect(row, defectButton);
+        });
+      }
+
+      bugTableBodyRef.appendChild(tr);
+    });
+  };
+
+  window.renderDefectBugs();
+})();
+</script>
+
+</body>
+</html>

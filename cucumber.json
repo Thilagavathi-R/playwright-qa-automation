@@ -1,0 +1,28 @@
+{
+    "default": {
+        "formatOptions": {
+            "snippetInterface": "async-await"
+        },
+        "paths": [
+            "src/test/featuresfile/"
+        ],
+
+        "dryRun": false,
+        
+        "require": [
+            "src/test/stepdefination/*.ts",
+             "src/test/hooks/*.ts"
+        ],
+        "requireModule": [
+            "ts-node/register"
+        ],
+        "format": [
+            "summary",
+            "html:src/reports/cucumber-report.html",
+            "json:src/reports/cucumber-report.json"
+            
+        ]
+        
+    }
+
+}

@@ -1,13 +1,12 @@
 {
-  "name": "awm",
+  "name": "Playwright_Automation",
   "version": "4.0.0",
   "description": "",
   "main": "",
   "scripts": {
     "test": "cucumber-js test || test",
     "posttest": "npx ts-node src/main/report/report.ts",
-    "generate-report": "node src/main/report/generateDashboard.js",
-    "defect-api": "npx ts-node src/main/DefectMapping/server.ts"
+    "generate-report": "node src/main/report/generateDashboard.js"
   },
   "keywords": [],
   "author": "",

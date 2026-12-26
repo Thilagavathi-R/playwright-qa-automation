@@ -1,0 +1,49 @@
+{
+  "name": "awm",
+  "version": "4.0.0",
+  "description": "",
+  "main": "",
+  "scripts": {
+    "test": "cucumber-js test || test",
+    "posttest": "npx ts-node src/main/report/report.ts",
+    "generate-report": "node src/main/report/generateDashboard.js",
+    "defect-api": "npx ts-node src/main/DefectMapping/server.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@cucumber/cucumber": "^10.9.0",
+    "@playwright/test": "^1.62.0",
+    "@types/cucumber": "^7.0.0",
+    "@types/jasmine": "^3.5.10",
+    "@types/jasminewd2": "^2.0.8",
+    "@types/mssql": "^9.1.5",
+    "@types/node": "^20.11.20",
+    "@types/node-fetch": "^2.6.13",
+    "@types/protractor": "^4.0.0",
+    "@types/selenium-webdriver": "^4.1.21",
+    "@types/winston": "^2.4.4",
+    "@types/xlsx": "^0.0.35",
+    "jasmine": "^3.6.1",
+    "jasmine-allure-reporter": "^1.0.2",
+    "jasmine-spec-reporter": "^4.2.1",
+    "moment": "^2.29.1",
+    "multiple-cucumber-html-reporter": "^3.6.2",
+    "mysql2": "^3.20.0",
+    "protractor": "^7.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3",
+    "xlsx": "^0.18.5"
+  },
+  "dependencies": {
+    "axios": "^1.15.2",
+    "cucumber-html-reporter": "^6.0.0",
+    "dotenv": "^18.0.10",
+    "mssql": "^10.0.2",
+    "node-fetch": "^3.3.2",
+    "openai": "^6.33.0",
+    "uuid": "^10.0.0",
+    "winston": "^3.11.0"
+  }
+}
